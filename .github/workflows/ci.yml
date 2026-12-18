@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo install cargo-audit --locked --version 0.22.2
+      - run: cargo audit --file Cargo.lock
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - name: Validate extension manifest
+        shell: bash
+        run: |
+          cargo run --locked -- --recall-extension-manifest > manifest.json
+          python3 - <<'PYTHON'
+          import json
+          import re
+          import tomllib
+          from pathlib import Path
+
+          package = tomllib.loads(Path("Cargo.toml").read_text())["package"]
+          manifest = json.loads(Path("manifest.json").read_text())
+          semver = r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(alpha|beta|rc)\.[1-9][0-9]*)?"
+          assert manifest["name"] == "nowledge", manifest
+          assert manifest["version"] == package["version"], manifest
+          assert type(manifest["protocol"]) is int and manifest["protocol"] == 2, manifest
+          assert re.fullmatch(semver, manifest["min_recall"]), manifest
+          PYTHON
