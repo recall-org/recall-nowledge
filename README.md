@@ -1,28 +1,34 @@
 # recall-nowledge
 
-Import indexed conversations from the current Git repository into local Nowledge Mem.
+Import indexed conversations from the current Git repository into local [Nowledge Mem](https://github.com/nowledge-co/nowledge-mem).
 Each Recall session becomes one thread with user messages and assistant replies in order.
 Backfill reads the Recall CLI export. It never opens the Recall database.
 
-## Preview and import
+## Install from the Recall catalog
 
 Use Recall 1.1.0-rc.1 or later with export schema 7 and the Nowledge Mem CLI.
 The local acceptance run used Recall 1.2.0 and nmem 0.10.128 on Apple Silicon.
-Start Nowledge Mem and put both `recall` and `nmem` on your PATH.
-
-Build the extension from this directory. Save the executable path before you change directories.
+Make sure that both `recall` and `nmem` are on your PATH.
 
 ```sh
-cargo build --release --locked
-plugin="$PWD/target/release/recall-nowledge"
+recall ext install nowledge
+recall nowledge backfill --help
 ```
 
-In the project checkout, run the following commands. The checkout needs a network origin.
+If Recall reports `Cannot replace nowledge`, a different build of the same version is already installed.
+Run `recall ext remove nowledge` to remove that build. Then repeat the installation.
+Removing the extension keeps your imported threads in Nowledge Mem.
+
+To update a catalog installation, run `recall ext upgrade nowledge`.
+
+## Preview and import
+
+Start Nowledge Mem. Run the following commands in a Git checkout with a network origin.
 Skip the sync step if the index already contains the sessions you want.
 
 ```sh
 recall sync --project .
-"$plugin" backfill --time 30d --dry-run
+recall nowledge backfill --time 30d --dry-run
 ```
 
 The preview reads existing threads and reports planned changes without sending message text.
@@ -35,8 +41,8 @@ Recall masks detected credentials and replaces known home and project paths.
 Other sensitive text can remain. Do not import sessions that you cannot share with the selected Space.
 
 ```sh
-"$plugin" backfill --time 30d
-"$plugin" backfill --time 30d --dry-run
+recall nowledge backfill --time 30d
+recall nowledge backfill --time 30d --dry-run
 ```
 
 Open Threads in Nowledge Mem to inspect the saved conversations.
@@ -54,7 +60,7 @@ The report lists skipped sources. To include only one source, use its exact Reca
 If Nowledge Mem already captured the conversation, this creates a separate copy.
 
 ```sh
-"$plugin" backfill --source codex --space work --dry-run
+recall nowledge backfill --source codex --space work --dry-run
 ```
 
 The thread ID depends on the Space ID, repository remote, source, and local Recall session ID.
@@ -70,18 +76,18 @@ A successful request does not confirm that the model produced memories.
 If the request fails, inspect the saved thread and retry from Nowledge Mem.
 A repeat import skips unchanged threads and does not repeat the request.
 
-## Local installation
+## Build from source
 
-The official catalog does not list this build. The standalone executable needs no installation.
-To use `recall nowledge`, package the binary for this machine and install the archive with Recall.
+On macOS or Linux, build the extension in the `recall-nowledge` checkout.
+To run the standalone executable, use `target/release/recall-nowledge` after the build.
+To install the local build with Recall, run all four commands.
 
 ```sh
+cargo build --release --locked
 tar -czf target/recall-nowledge.tar.gz -C target/release recall-nowledge
 recall ext install nowledge --from-archive target/recall-nowledge.tar.gz
 recall nowledge backfill --help
 ```
 
 In Recall 1.2, `recall ext upgrade nowledge` skips this local installation.
-To update the extension, build the new version and repeat the packaging and installation steps above.
-
-Use `recall ext remove nowledge` to remove the extension. This keeps the imported threads.
+To update it, repeat the steps above with the new version.
