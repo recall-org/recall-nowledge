@@ -7,7 +7,7 @@ Backfill reads the Recall CLI export. It never opens the Recall database.
 ## Preview and import
 
 Use Recall 1.1.0-rc.1 or later with export schema 7 and the Nowledge Mem CLI.
-The local acceptance run used Recall 1.1.0-rc.3 and nmem 0.10.128 on Apple Silicon.
+The local acceptance run used Recall 1.2.0 and nmem 0.10.128 on Apple Silicon.
 Start Nowledge Mem and put both `recall` and `nmem` on your PATH.
 
 Build the extension from this directory. Save the executable path before you change directories.
@@ -80,5 +80,8 @@ tar -czf target/recall-nowledge.tar.gz -C target/release recall-nowledge
 recall ext install nowledge --from-archive target/recall-nowledge.tar.gz
 recall nowledge backfill --help
 ```
+
+In Recall 1.2, `recall ext upgrade nowledge` skips this local installation.
+To update the extension, build the new version and repeat the packaging and installation steps above.
 
 Use `recall ext remove nowledge` to remove the extension. This keeps the imported threads.
